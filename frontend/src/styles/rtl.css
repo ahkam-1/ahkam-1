@@ -1,0 +1,112 @@
+/* ============================================
+   أحكم AHKAM — RTL Styles
+   أنماط الاتجاه من اليمين لليسار (RTL)
+   ============================================ */
+
+/* تعيين الاتجاه العام */
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+/* انعكاس الهوامش للعناصر */
+[dir="rtl"] .ms-auto {
+  margin-right: auto !important;
+  margin-left: unset !important;
+}
+
+[dir="rtl"] .me-auto {
+  margin-left: auto !important;
+  margin-right: unset !important;
+}
+
+/* انعكاس الأيقونات عند الحاجة */
+[dir="rtl"] .icon-flip-rtl {
+  transform: scaleX(-1);
+}
+
+/* تعديل مؤشرات الإدخال */
+[dir="rtl"] input,
+[dir="rtl"] textarea {
+  text-align: right;
+}
+
+/* تعديل الجداول */
+[dir="rtl"] table {
+  text-align: right;
+}
+
+/* انعكاس شريط التمرير */
+[dir="rtl"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+/* تعديل القوائم المنسدلة */
+[dir="rtl"] select {
+  background-position: left 0.5rem center;
+}
+
+/* تعديل أزرار الإغلاق والحذف */
+[dir="rtl"] .close-btn {
+  left: 0.75rem;
+  right: auto;
+}
+
+/* انعكاس المسافات في Flexbox */
+[dir="rtl"] .flex-row-reverse-rtl {
+  flex-direction: row-reverse;
+}
+
+/* تعديل الموقع المطلق */
+[dir="rtl"] .start-0 {
+  right: 0;
+  left: auto;
+}
+
+[dir="rtl"] .end-0 {
+  left: 0;
+  right: auto;
+}
+
+/* تعديل الأسهم والمؤشرات */
+[dir="rtl"] .arrow-start::before {
+  right: -0.5rem;
+  left: auto;
+  transform: rotate(135deg);
+}
+
+[dir="rtl"] .arrow-end::before {
+  left: -0.5rem;
+  right: auto;
+  transform: rotate(-45deg);
+}
+
+/* عرض الأرقام بالعربية */
+.arabic-numbers {
+  font-variant-numeric: arabic-indic;
+  -moz-font-feature-settings: "numr";
+  -webkit-font-feature-settings: "numr";
+  font-feature-settings: "numr";
+}
+
+/* تعديل شريط التمرير في RTL */
+[dir="rtl"] .scrollbar-start {
+  direction: ltr;
+  text-align: right;
+}
+
+/* انعكاس الـ Toast notifications */
+[dir="rtl"] [data-sonner-toast] {
+  direction: rtl;
+}
+
+/* تعديل محاذاة النصوص في البطاقات */
+[dir="rtl"] .card-header {
+  text-align: right;
+}
+
+/* تعديل أزرار الإجراءات */
+[dir="rtl"] .action-buttons {
+  justify-content: flex-start;
+}

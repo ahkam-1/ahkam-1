@@ -1,0 +1,140 @@
+# AHKAM — أحكم
+# نظام الامتثال الذكي للمطالبات الطبية
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# docker-compose.yml — البنية التحتية لنظام أحكم AHKAM
+# AHKAM Infrastructure Stack
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# تضمين:
+#   • PostgreSQL 16 — قاعدة البيانات الرئيسية
+#   • MinIO — Object Storage للتطوير (بديل STC Cloud)
+#   • Redis — Cache + Session Store + Queue
+#   • Elasticsearch + Kibana — Logging & Audit Search
+#
+# الاستخدام:
+#   docker-compose -f infra/docker-compose.yml up -d
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+version: '3.8'
+
+services:
+  # ── PostgreSQL 16 ──────────────────────────────────
+  ahkam-db:
+    extends:
+      file: ./postgresql.stub.yml
+      service: postgres
+    networks:
+      - ahkam-network
+
+  # ── MinIO (Object Storage للتطوير) ──────────────────
+  # TODO: الاستبدال بـ STC Cloud Object Storage في الإنتاج
+  ahkam-storage:
+    extends:
+      file: ./object-storage.stub.yml
+      service: minio
+    networks:
+      - ahkam-network
+
+  createbuckets:
+    extends:
+      file: ./object-storage.stub.yml
+      service: createbuckets
+    networks:
+      - ahkam-network
+    depends_on:
+      - ahkam-storage
+
+  # ── Redis ────────────────────────────────────────────
+  ahkam-redis:
+    image: redis:7-alpine
+    container_name: ahkam-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redisdev}
+    networks:
+      - ahkam-network
+
+  # ── Elasticsearch ────────────────────────────────────
+  # TODO: الاستبدال بـ STC Cloud Logging في الإنتاج
+  elasticsearch:
+    extends:
+      file: ./logging.stub.yml
+      service: elasticsearch
+    networks:
+      - ahkam-network
+
+  # ── Kibana ───────────────────────────────────────────
+  kibana:
+    extends:
+      file: ./logging.stub.yml
+      service: kibana
+    networks:
+      - ahkam-network
+    depends_on:
+      - elasticsearch
+
+  # ── AHKAM Backend ────────────────────────────────────
+  ahkam-backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: ahkam-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DB_HOST=ahkam-db
+      - DB_PORT=5432
+      - DB_NAME=ahkam_db
+      - DB_USER=ahkam_user
+      - DB_PASSWORD=${DB_PASSWORD:-ahkam_pass}
+      - REDIS_HOST=ahkam-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-redisdev}
+      - STORAGE_ENDPOINT=http://ahkam-storage:9000
+      - STORAGE_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - STORAGE_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
+      - STORAGE_BUCKET=ahkam-documents
+    depends_on:
+      - ahkam-db
+      - ahkam-redis
+      - ahkam-storage
+    networks:
+      - ahkam-network
+
+  # ── AHKAM Frontend ───────────────────────────────────
+  ahkam-frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: ahkam-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://ahkam-backend:3000/api/v1
+      - VITE_APP_NAME=AHKAM
+      - VITE_APP_URL=https://ahkam.sa
+    depends_on:
+      - ahkam-backend
+    networks:
+      - ahkam-network
+
+networks:
+  ahkam-network:
+    driver: bridge
+    name: ahkam-network
+
+volumes:
+  postgres-data:
+    name: ahkam-postgres-data
+  minio-data:
+    name: ahkam-minio-data
+  redis-data:
+    name: ahkam-redis-data
+  elasticsearch-data:
+    name: ahkam-elasticsearch-data

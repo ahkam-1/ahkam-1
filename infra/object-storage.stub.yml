@@ -1,0 +1,50 @@
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# object-storage.stub.yml — Object Storage Configuration
+# STUB: يُستبدل في الإنتاج بـ STC Cloud Object Storage
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#   For Sovereign Deployment (الإنتاج السيادي):
+#     STC Cloud Object Storage — https://cloud.stc.com.sa
+#     Features:
+#       • Data Residency: المملكة العربية السعودية
+#       • S3-compatible API
+#       • Server-side Encryption
+#       • Lifecycle Policies
+#       • Access Logging
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: ahkam-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-minioadmin}
+      MINIO_REGION_NAME: ${STORAGE_REGION:-sa-riyadh-1}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # MinIO Console
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Create initial bucket ──────────────────────────
+  createbuckets:
+    image: minio/mc:latest
+    container_name: ahkam-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set local http://minio:9000 ${STORAGE_ACCESS_KEY:-minioadmin} ${STORAGE_SECRET_KEY:-minioadmin};
+      /usr/bin/mc mb local/${STORAGE_BUCKET:-ahkam-documents} --ignore-existing;
+      /usr/bin/mc anonymous set private local/${STORAGE_BUCKET:-ahkam-documents};
+      /usr/bin/mc ilm add local/${STORAGE_BUCKET:-ahkam-documents} --expire-days 2555;
+      exit 0;
+      "

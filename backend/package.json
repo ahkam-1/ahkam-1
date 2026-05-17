@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "AHKAM — أحكم — نظام الامتثال الذكي للمطالبات الطبية",
   "private": true,
+"engines": {
+  "node": "18.x"
+},
   "scripts": {
     "build": "nest build",
     "start": "nest start",
